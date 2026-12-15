@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Invoice {{ o.code }}</title>
+<style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;padding:20px;color:#222}h1{color:#ff6a00;margin:0}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}.r{text-align:right}.tot td{border:0}.g{font-size:1.2em;font-weight:bold;color:#ff6a00}</style></head><body>
+<div style="display:flex;justify-content:space-between"><div><h1>{{ S.restaurant_name }}</h1>{{ S.address }}<br>{{ S.phone }}<br>GSTIN: {{ S.gstin }}</div><div class="r"><h2 style="margin:0">INVOICE</h2>{{ o.code }}<br>Table {{ o.table_number }}<br>{{ o.created_at }}</div></div>
+<table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="r">{{ i.qty }}</td><td class="r">{{ money(i.price) }}</td><td class="r">{{ money(i.price*i.qty) }}</td></tr>{% endfor %}</table>
+<table class="tot"><tr><td class="r">Subtotal</td><td class="r" style="width:120px">{{ money(o.subtotal) }}</td></tr>
+<tr><td class="r">Discount {% if o.offer_code %}({{ o.offer_code }}){% endif %}</td><td class="r">- {{ money(o.discount) }}</td></tr>
+<tr><td class="r">GST ({{ S.gst_percent }}%)</td><td class="r">{{ money(o.gst) }}</td></tr>
+<tr class="g"><td class="r">Grand Total</td><td class="r">{{ money(o.total) }}</td></tr></table>
+<p>Payment: <b>{{ o.payment_status }}</b> {% if o.payment_method %}via {{ o.payment_method }}{% endif %}</p><p style="text-align:center;color:#888">Thank you for dining with us!</p>
+<script>if(location.search.indexOf('download')<0)window.onload=()=>{}</script></body></html>

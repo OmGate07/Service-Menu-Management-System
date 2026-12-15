@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Attendance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><h4>Attendance</h4><form class="d-flex gap-2"><input type="date" name="date" value="{{ d }}" class="form-control"><button class="btn btn-outline-dark">Go</button></form></div>
+<div class="card mb-3"><form method="post" class="vf"><input type="hidden" name="csrf_token" value="{{ csrf() }}"><input type="hidden" name="date" value="{{ d }}">
+<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Employee</th><th>Role</th><th>Status on {{ d }}</th></tr></thead><tbody>
+{% for s in rows %}<tr><td>{{ s.name }}</td><td>{{ s.role }}</td><td><select name="s_{{ s.id }}" class="form-select form-select-sm" style="max-width:180px"><option value="">- not marked -</option>{% for v in ['Present','Absent','Leave','Half Day'] %}<option {{ 'selected' if s.att==v }}>{{ v }}</option>{% endfor %}</select></td></tr>
+{% else %}<tr><td colspan="3" class="p-4 text-muted">Add employees in Staff Management first.</td></tr>{% endfor %}</tbody></table></div>
+<div class="p-3"><button class="btn btn-orange">Save Attendance</button></div></form></div>
+<div class="card"><div class="card-body"><h6>Monthly summary ({{ d[:7] }})</h6><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Employee</th><th>Present</th><th>Absent</th><th>Leave</th><th>Half day</th></tr></thead><tbody>
+{% for m in month %}<tr><td>{{ m.name }}</td><td>{{ m.p or 0 }}</td><td>{{ m.ab or 0 }}</td><td>{{ m.l or 0 }}</td><td>{{ m.h or 0 }}</td></tr>{% endfor %}</tbody></table></div></div></div>{% endblock %}

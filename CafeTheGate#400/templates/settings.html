@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Settings{% endblock %}
+{% block content %}
+<h4 class="mb-3">Settings</h4><div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-body"><h6>Restaurant</h6>
+<form method="post" class="vf" novalidate><input type="hidden" name="csrf_token" value="{{ csrf() }}">
+{% for k,l in fields %}<div class="mb-3"><label class="form-label">{{ l }}</label><input name="{{ k }}" class="form-control" value="{{ S.get(k,'') }}" {{ 'required' if k in ('restaurant_name','gst_percent') }}></div>{% endfor %}
+<button class="btn btn-orange">Save settings</button></form></div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-body"><h6>Change admin password</h6>
+<form method="post" class="vf" novalidate><input type="hidden" name="csrf_token" value="{{ csrf() }}"><input type="hidden" name="form" value="password">
+<input type="password" name="current" class="form-control mb-2" placeholder="Current password" required><input type="password" name="new" class="form-control mb-2" placeholder="New password (6+ chars)" minlength="6" required>
+<input type="password" name="confirm" class="form-control mb-3" placeholder="Confirm new password" required><button class="btn btn-dark">Update password</button></form></div></div></div></div>{% endblock %}

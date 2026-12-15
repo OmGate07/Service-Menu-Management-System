@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Bill {{ o.code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 no-print"><h4>POS Billing</h4><a href="/admin/orders" class="btn btn-outline-dark btn-sm">← Orders</a></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-body">
+<div class="text-center"><h4 class="m-0">{{ S.restaurant_name }}</h4><small>{{ S.address }} · {{ S.phone }}<br>GSTIN: {{ S.gstin }}</small></div><hr>
+<div class="d-flex justify-content-between"><span>Order: <b>{{ o.code }}</b></span><span>Table: <b>{{ o.table_number }}</b></span></div><small class="text-muted">{{ o.created_at }}</small>
+<table class="table table-sm mt-2"><thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Amount</th></tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="text-end">{{ i.qty }}</td><td class="text-end">{{ money(i.price) }}</td><td class="text-end">{{ money(i.price*i.qty) }}</td></tr>{% endfor %}</tbody></table>
+<div class="d-flex justify-content-between"><span>Subtotal</span><span>{{ money(o.subtotal) }}</span></div>
+<div class="d-flex justify-content-between"><span>Discount {% if o.offer_code %}({{ o.offer_code }}){% endif %}</span><span>- {{ money(o.discount) }}</span></div>
+<div class="d-flex justify-content-between"><span>GST ({{ S.gst_percent }}%)</span><span>{{ money(o.gst) }}</span></div>
+<hr><div class="d-flex justify-content-between fs-5"><b>Grand Total</b><b class="text-orange">{{ money(o.total) }}</b></div>
+<div class="mt-2">Payment: <span class="badge text-bg-{{ {'Paid':'success','Failed':'danger'}.get(o.payment_status,'secondary') }}">{{ o.payment_status }}</span> {{ o.payment_method or '' }}</div>
+</div></div></div>
+<div class="col-lg-5 no-print"><div class="card"><div class="card-body">
+{% if o.payment_status=='Paid' %}<div class="alert alert-success">This bill is paid.</div>{% else %}
+<form method="post" class="vf" novalidate><input type="hidden" name="csrf_token" value="{{ csrf() }}">
+<label class="form-label">Apply offer</label><select name="offer" class="form-select mb-2"><option value="">- none -</option>{% for f in offers %}<option value="{{ f.code }}" {{ 'selected' if f.code==o.offer_code }}>{{ f.code }} ({{ f.discount_percent }}%)</option>{% endfor %}</select>
+<label class="form-label">Or manual discount %</label><input name="pct" type="number" min="0" max="100" step="0.01" value="{{ pct }}" class="form-control mb-3">
+<button class="btn btn-outline-dark w-100 mb-3" name="action" value="calc">Recalculate</button>
+<label class="form-label">Payment method *</label><select name="method" class="form-select mb-3">{% for m in METHODS %}<option {{ 'selected' if m==o.payment_method }}>{{ m }}</option>{% endfor %}</select>
+<button class="btn btn-orange w-100" name="action" value="pay"><i class="bi bi-cash-coin"></i> Mark Paid</button></form><hr>{% endif %}
+<button class="btn btn-dark w-100 mb-2" onclick="window.print()"><i class="bi bi-printer"></i> Print Bill</button>
+<a class="btn btn-outline-dark w-100 mb-2" href="/admin/invoice/{{ o.id }}?download=1"><i class="bi bi-download"></i> Download Invoice</a>
+<a class="btn btn-outline-secondary w-100" target="_blank" href="/admin/invoice/{{ o.id }}">View Invoice</a>
+</div></div></div></div>{% endblock %}

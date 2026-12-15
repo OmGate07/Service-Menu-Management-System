@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ S.restaurant_name }} · Table {{ table.number }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"></head>
+<body class="cust">
+<header class="c-head"><div class="logo">🍴</div><div><b>{{ S.restaurant_name }}</b><small>{{ S.tagline }}</small></div><span class="tb">Table {{ table.number }}</span></header>
+<section class="banner"><h2>Hungry? Order from your table</h2><p>Browse, add to cart and we'll bring it over.</p></section>
+<div class="px-3"><input id="q" class="form-control rounded-pill" placeholder="🔍  Search food..."></div>
+<div class="chips" id="chips"></div><div id="list"><p class="text-center text-muted p-4">Loading menu...</p></div>
+<div id="cartbar" class="d-none" onclick="openCart()"><span id="cc"></span><span>View Cart · <span id="ct"></span></span></div>
+<div id="last" class="text-center mt-3"></div>
+
+<div class="offcanvas offcanvas-bottom" id="cart" style="height:85vh;max-width:520px;margin:0 auto"><div class="offcanvas-header"><h5>Your Cart · Table {{ table.number }}</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+<div class="offcanvas-body"><div id="lines"></div>
+<textarea id="notes" class="form-control my-2" rows="2" maxlength="300" placeholder="Special cooking instructions (e.g. less spicy)"></textarea>
+<div class="input-group mb-1"><input id="oc" class="form-control" placeholder="Offer code"><button class="btn btn-outline-dark" onclick="applyOffer()">Apply</button></div><small id="om" class="d-block mb-2"></small>
+<div id="sum"></div><button class="btn btn-orange w-100 mt-3 py-2" onclick="review()">Place Order</button></div></div>
+
+<div class="modal fade" id="cm"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5>Confirm your order</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body" id="cmb"></div><div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Back</button><button id="go" class="btn btn-orange" onclick="submitOrder()">Confirm Order</button></div></div></div></div>
+<div id="err" class="position-fixed top-0 start-50 translate-middle-x mt-2 alert alert-danger d-none" style="z-index:2000"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const TABLE={{ table.number }},KEY='cart_'+TABLE,LAST='last_'+TABLE;
+let M=null,cat=0,offer=null,cart=JSON.parse(localStorage.getItem(KEY)||'{}');
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id),money=n=>M.currency+n.toFixed(2);
+function err(m){const a=$('err');a.textContent=m;a.classList.remove('d-none');setTimeout(()=>a.classList.add('d-none'),3500)}
+fetch('/api/menu').then(r=>r.json()).then(d=>{M=d;render();upd()}).catch(()=>$('list').innerHTML='<p class="text-danger p-4">Could not load menu. Please refresh.</p>');
+const lo=localStorage.getItem(LAST);if(lo)$('last').innerHTML='<a href="/order/'+e(lo)+'">Track my last order →</a>';
+function render(){const t=$('q').value.toLowerCase().trim();
+ $('chips').innerHTML=[{id:0,name:'All',icon:'⭐'},...M.categories.filter(c=>M.items.some(i=>i.category_id==c.id))].map(c=>'<button class="chip '+(c.id==cat?'on':'')+'" onclick="cat='+c.id+';render()">'+e(c.icon)+' '+e(c.name)+'</button>').join('');
+ const it=M.items.filter(i=>(!cat||i.category_id==cat)&&(!t||(i.name+' '+(i.description||'')).toLowerCase().includes(t)));
+ $('list').innerHTML=it.length?it.map(i=>{const c=M.categories.find(x=>x.id==i.category_id),n=cart[i.id]||0;
+  return '<div class="dish">'+(i.image?'<img class="pic" src="/static/uploads/'+e(i.image)+'" alt="">':'<div class="pic">'+e(c?c.icon:'🍽️')+'</div>')+
+  '<div class="flex-grow-1"><h6>'+e(i.name)+'</h6><p>'+e(i.description)+'</p><div class="d-flex justify-content-between align-items-center"><b class="text-orange">'+money(i.price)+'</b>'+
+  (n?'<span class="qty"><button onclick="chg('+i.id+',-1)">−</button>'+n+'<button onclick="chg('+i.id+',1)">+</button></span>':'<button class="btn btn-sm btn-orange rounded-pill px-3" onclick="chg('+i.id+',1)">Add to Cart</button>')+'</div></div></div>'}).join(''):'<p class="text-center text-muted p-4">No dishes found.</p>'}
+$('q').oninput=()=>M&&render();
+function chg(id,d){const n=(cart[id]||0)+d;if(n<=0)delete cart[id];else if(n>50)return;else cart[id]=n;save()}
+function rm(id){delete cart[id];save()}
+function save(){localStorage.setItem(KEY,JSON.stringify(cart));render();upd()}
+function lines(){return M.items.filter(i=>cart[i.id]).map(i=>({...i,qty:cart[i.id]}))}
+function tot(){const s=lines().reduce((a,l)=>a+l.price*l.qty,0),d=offer?Math.round(s*offer.pct)/100:0,g=Math.round((s-d)*M.gst)/100;return{s,d,g,t:s-d+g}}
+function upd(){const L=lines(),T=tot(),n=L.reduce((a,l)=>a+l.qty,0);$('cartbar').classList.toggle('d-none',!n);$('cc').textContent='🛒 '+n+' item'+(n>1?'s':'');$('ct').textContent=money(T.t);
+ $('lines').innerHTML=L.length?L.map(l=>'<div class="d-flex justify-content-between align-items-center border-bottom py-2"><div><b>'+e(l.name)+'</b><br><small>'+money(l.price)+'</small></div><div class="d-flex align-items-center gap-2"><span class="qty"><button onclick="chg('+l.id+',-1)">−</button>'+l.qty+'<button onclick="chg('+l.id+',1)">+</button></span><b>'+money(l.price*l.qty)+'</b><button class="btn btn-sm text-danger" onclick="rm('+l.id+')"><i class="bi bi-trash"></i></button></div></div>').join(''):'<p class="text-muted text-center py-4">Your cart is empty.</p>';
+ $('sum').innerHTML='<div class="d-flex justify-content-between"><span>Subtotal</span><span>'+money(T.s)+'</span></div>'+(offer?'<div class="d-flex justify-content-between text-success"><span>Discount ('+e(offer.code)+')</span><span>-'+money(T.d)+'</span></div>':'')+
+  '<div class="d-flex justify-content-between"><span>GST ('+M.gst+'%)</span><span>'+money(T.g)+'</span></div><div class="d-flex justify-content-between fs-5 fw-bold mt-1"><span>Total</span><span class="text-orange">'+money(T.t)+'</span></div>'}
+function openCart(){bootstrap.Offcanvas.getOrCreateInstance('#cart').show()}
+async function applyOffer(){const c=$('oc').value.trim();if(!c){offer=null;$('om').textContent='';return upd()}
+ const r=await fetch('/api/offer?code='+encodeURIComponent(c)),d=await r.json();
+ if(d.ok){offer=d;$('om').innerHTML='<span class="text-success">✔ '+e(d.title)+' - '+d.pct+'% off</span>'}else{offer=null;$('om').innerHTML='<span class="text-danger">'+e(d.error)+'</span>'}upd()}
+function review(){const L=lines();if(!L.length)return err('Your cart is empty');const T=tot();
+ $('cmb').innerHTML='<p class="mb-2"><b>Table:</b> '+TABLE+'</p>'+L.map(l=>'<div class="d-flex justify-content-between"><span>'+l.qty+' × '+e(l.name)+'</span><span>'+money(l.price*l.qty)+'</span></div>').join('')+
+  ($('notes').value.trim()?'<p class="mt-2 mb-0"><small><b>Note:</b> '+e($('notes').value.trim())+'</small></p>':'')+'<hr><div class="d-flex justify-content-between fw-bold fs-5"><span>Total (incl. GST)</span><span>'+money(T.t)+'</span></div>';
+ bootstrap.Modal.getOrCreateInstance('#cm').show()}
+async function submitOrder(){const b=$('go');b.disabled=true;
+ try{const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({table:TABLE,items:lines().map(l=>({id:l.id,qty:l.qty})),notes:$('notes').value.trim(),offer:offer?offer.code:''})}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Failed');localStorage.removeItem(KEY);localStorage.setItem(LAST,d.code);location.href='/order/'+d.code}
+ catch(x){err(x.message);b.disabled=false}}
+</script></body></html>

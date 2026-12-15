@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><h4>Analytics &amp; Reports</h4>
+<form class="d-flex gap-2"><input type="date" name="from" value="{{ d1 }}" class="form-control"><input type="date" name="to" value="{{ d2 }}" class="form-control"><button class="btn btn-orange">Apply</button></form></div>
+<div class="row g-3 mb-3"><div class="col-6"><div class="card"><div class="card-body"><small class="text-muted">Total orders</small><h3 id="tn">-</h3></div></div></div><div class="col-6"><div class="card"><div class="card-body"><small class="text-muted">Revenue (paid)</small><h3 id="tr">-</h3></div></div></div></div>
+<div class="row g-3">
+{% for id,t,w in [('daily','Daily revenue',12),('weekly','Weekly revenue',6),('monthly','Monthly revenue',6),('items','Most ordered items',6),('cats','Popular categories',6),('meth','Payment methods',6),('tabs','Table utilization (orders)',6)] %}
+<div class="col-lg-{{ w }}"><div class="card"><div class="card-body"><h6>{{ t }}</h6><canvas id="{{ id }}" height="{{ 90 if w==12 else 140 }}"></canvas></div></div></div>{% endfor %}</div>{% endblock %}
+{% block js %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>const C=['#ff6a00','#ffa14d','#1f2430','#6c757d','#20c997','#0d6efd','#d63384','#ffc107'];
+function mk(id,type,labels,data,label){new Chart(document.getElementById(id),{type,data:{labels,datasets:[{label,data,backgroundColor:type==='line'?'rgba(255,106,0,.15)':C,borderColor:'#ff6a00',fill:type==='line',tension:.3}]},options:{plugins:{legend:{display:['pie','doughnut'].includes(type)}}}})}
+fetch('/admin/api/analytics'+location.search).then(r=>r.json()).then(a=>{tn.textContent=a.orders;tr.textContent='{{ S.currency }}'+a.revenue.toFixed(2);
+ mk('daily','line',a.days.map(x=>x.d),a.days.map(x=>x.rev),'Revenue');mk('weekly','bar',a.weekly.map(x=>x.k),a.weekly.map(x=>x.rev),'Revenue');mk('monthly','bar',a.monthly.map(x=>x.k),a.monthly.map(x=>x.rev),'Revenue');
+ mk('items','bar',a.top_items.map(x=>x.k),a.top_items.map(x=>x.v),'Qty');mk('cats','pie',a.categories.map(x=>x.k),a.categories.map(x=>x.v),'Qty');
+ mk('meth','doughnut',a.methods.map(x=>x.k),a.methods.map(x=>x.v),'Payments');mk('tabs','bar',a.tables.map(x=>x.k),a.tables.map(x=>x.v),'Orders')});</script>{% endblock %}

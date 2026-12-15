@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><h4 class="m-0">Orders</h4>
+<div class="d-flex gap-2"><select class="form-select" onchange="location='?status='+encodeURIComponent(this.value)"><option value="">All statuses</option>{% for s in STATUSES %}<option {{ 'selected' if s==st }}>{{ s }}</option>{% endfor %}</select>
+<button class="btn btn-outline-dark" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i></button></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Order ID</th><th>Table</th><th>Items</th><th>Total</th><th>Date &amp; Time</th><th>Payment</th><th>Status</th><th></th></tr></thead><tbody>
+{% for o in rows %}<tr><td><b>{{ o.code }}</b></td><td>{{ o.table_number }}</td>
+<td style="min-width:200px">{% for i in items.get(o.id,[]) %}<div>{{ i.qty }} × {{ i.name }}</div>{% endfor %}{% if o.notes %}<small class="text-danger">Note: {{ o.notes }}</small>{% endif %}</td>
+<td>{{ money(o.total) }}</td><td>{{ o.created_at }}</td>
+<td><span class="badge text-bg-{{ {'Paid':'success','Failed':'danger'}.get(o.payment_status,'secondary') }}">{{ o.payment_status }}</span><small class="d-block">{{ o.payment_method or '' }}</small></td>
+<td><select class="form-select form-select-sm st" data-id="{{ o.id }}">{% for s in STATUSES %}<option {{ 'selected' if s==o.status }}>{{ s }}</option>{% endfor %}</select></td>
+<td><a class="btn btn-sm btn-orange" href="/admin/bill/{{ o.id }}"><i class="bi bi-receipt"></i> Bill</a></td></tr>
+{% else %}<tr><td colspan="8" class="p-4 text-muted">No orders yet. Scan a table QR code to place one.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
+{% block js %}<script>
+document.querySelectorAll('.st').forEach(s=>s.onchange=async()=>{const r=await fetch('/admin/orders/'+s.dataset.id+'/status',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify({status:s.value})});
+ s.classList.toggle('border-danger',!r.ok);if(!r.ok)alert('Could not update status')});
+setInterval(()=>{if(!document.activeElement.classList.contains('st'))location.reload()},20000);</script>{% endblock %}

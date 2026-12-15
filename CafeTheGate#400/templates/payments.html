@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Payments{% endblock %}
+{% block content %}
+<h4 class="mb-3">Payment Management</h4>
+<div class="alert alert-info py-2">Demo payment workflow: no real money is processed. See README for gateway integration.</div>
+<div class="row g-3 mb-3">{% for s,c in [('Success','success'),('Pending','warning'),('Failed','danger')] %}<div class="col-4"><div class="card"><div class="card-body"><small class="text-muted">{{ s }}</small><h4 class="text-{{ c }}">{{ summary.get(s,(0,0))[0] }} <small class="fs-6">· {{ money(summary.get(s,(0,0))[1]) }}</small></h4></div></div></div>{% endfor %}</div>
+<form class="row g-2 mb-3"><div class="col-6 col-md-3"><select name="status" class="form-select"><option value="">All statuses</option>{% for s in ['Success','Pending','Failed'] %}<option {{ 'selected' if s==st }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="col-6 col-md-3"><input type="date" name="from" value="{{ d1 }}" class="form-control"></div><div class="col-6 col-md-3"><input type="date" name="to" value="{{ d2 }}" class="form-control"></div>
+<div class="col-6 col-md-3"><button class="btn btn-orange">Filter</button> <a href="/admin/payments" class="btn btn-outline-dark">Reset</a></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Txn ID</th><th>Order</th><th>Table</th><th>Method</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>
+{% for p in rows %}<tr><td>{{ p.txn_id }}</td><td><a href="/admin/bill/{{ p.order_id }}">{{ p.code }}</a></td><td>{{ p.table_number }}</td><td>{{ p.method }}</td><td>{{ money(p.amount) }}</td>
+<td><span class="badge text-bg-{{ {'Success':'success','Failed':'danger'}.get(p.status,'warning') }}">{{ p.status }}</span></td><td>{{ p.created_at }}</td>
+<td>{% if p.status=='Pending' %}<form method="post" action="/admin/payments/{{ p.id }}/set" class="d-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf() }}"><button name="status" value="Success" class="btn btn-sm btn-success">Received</button><button name="status" value="Failed" class="btn btn-sm btn-outline-danger">Fail</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="p-4 text-muted">No payments found.</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

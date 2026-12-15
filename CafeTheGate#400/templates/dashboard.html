@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h4 class="mb-3">Dashboard</h4>
+<div class="row g-3 mb-3">
+{% for label,val,icon in [('Total Orders',st.total_orders,'bi-receipt'),("Today's Revenue",money(st.revenue),'bi-currency-rupee'),('Pending Orders',st.pending,'bi-hourglass-split'),('Completed Orders',st.completed,'bi-check2-circle'),('Total Tables',st.tables,'bi-grid-3x3-gap'),('Available Tables',st.avail,'bi-door-open'),('Occupied Tables',st.occ,'bi-people')] %}
+<div class="col-6 col-md-4 col-xl-3"><div class="card stat"><div class="card-body d-flex gap-3 align-items-center"><div class="ic"><i class="bi {{ icon }}"></i></div><div><small class="text-muted">{{ label }}</small><h3>{{ val }}</h3></div></div></div></div>
+{% endfor %}</div>
+<div class="row g-3 mb-3">
+<div class="col-lg-8"><div class="card"><div class="card-body"><h6>Revenue - last 7 days</h6><canvas id="rev" height="110"></canvas></div></div></div>
+<div class="col-lg-4"><div class="card h-100"><div class="card-body"><h6>Most popular items</h6>
+{% for p in pop %}<div class="d-flex justify-content-between border-bottom py-2"><span>{{ p.name }}</span><span class="badge bg-orange">{{ p.s }} sold</span></div>{% else %}<p class="text-muted">No orders yet.</p>{% endfor %}</div></div></div></div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-body"><h6>Recent orders</h6><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Order</th><th>Table</th><th>Total</th><th>Status</th></tr></thead><tbody>
+{% for o in recent_orders %}<tr><td><a href="/admin/bill/{{ o.id }}">{{ o.code }}</a></td><td>{{ o.table_number }}</td><td>{{ money(o.total) }}</td><td><span class="badge text-bg-warning">{{ o.status }}</span></td></tr>{% else %}<tr><td colspan="4" class="text-muted">No orders yet.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-body"><h6>Recent transactions</h6><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Txn</th><th>Order</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+{% for p in recent_pay %}<tr><td>{{ p.txn_id }}</td><td>{{ p.code }}</td><td>{{ p.method }}</td><td>{{ money(p.amount) }}</td><td><span class="badge text-bg-{{ {'Success':'success','Failed':'danger'}.get(p.status,'secondary') }}">{{ p.status }}</span></td></tr>{% else %}<tr><td colspan="5" class="text-muted">No transactions yet.</td></tr>{% endfor %}</tbody></table></div></div></div></div></div>
+{% endblock %}
+{% block js %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>const D={{ days|tojson }};new Chart(rev,{type:'line',data:{labels:D.map(x=>x.d.slice(5)),datasets:[{label:'Revenue',data:D.map(x=>x.rev),borderColor:'#ff6a00',backgroundColor:'rgba(255,106,0,.15)',fill:true,tension:.3}]},options:{plugins:{legend:{display:false}}}});</script>{% endblock %}

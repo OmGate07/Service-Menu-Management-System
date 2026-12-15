@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}QR Codes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2"><h4>QR Code Management</h4><a target="_blank" href="/admin/qr/print" class="btn btn-orange"><i class="bi bi-printer"></i> Print all</a></div>
+<p class="text-muted">QR codes point to <code>{{ base }}/menu/&lt;table&gt;</code>. Phones must reach this address (same Wi-Fi, or set a Public Base URL in Settings).</p>
+<div class="row g-3">{% for t in tabs %}<div class="col-6 col-md-4 col-xl-3"><div class="card qr-card text-center h-100"><div class="card-body">
+<h6>Table {{ t.number }}</h6><img src="/admin/qr/{{ t.id }}.png" alt="QR Table {{ t.number }}"><small class="d-block text-muted text-break mb-2">{{ base }}/menu/{{ t.number }}</small>
+<a class="btn btn-sm btn-outline-dark" href="/admin/qr/{{ t.id }}.png?download=1"><i class="bi bi-download"></i> Download</a>
+<a class="btn btn-sm btn-orange" target="_blank" href="/admin/qr/print?id={{ t.id }}"><i class="bi bi-printer"></i> Print</a>
+<a class="btn btn-sm btn-link d-block" target="_blank" href="/menu/{{ t.number }}">Open menu</a></div></div></div>
+{% else %}<p class="text-muted">Add tables first.</p>{% endfor %}</div>{% endblock %}

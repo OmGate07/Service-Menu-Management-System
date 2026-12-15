@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2"><h4 class="m-0">{{ cfg.title }}</h4>
+<div class="d-flex gap-2">{% if cfg.cards %}<input id="flt" class="form-control" placeholder="Search food..." style="width:200px">{% endif %}
+<button class="btn btn-orange" onclick="openForm()"><i class="bi bi-plus-lg"></i> Add New</button></div></div>
+{% macro actions(r) %}
+{% if ent=='tables' %}<a class="btn btn-sm btn-outline-dark" title="Download QR" href="/admin/qr/{{ r.id }}.png?download=1"><i class="bi bi-qr-code"></i></a>{% endif %}
+<button class="btn btn-sm btn-outline-primary" onclick="openForm(JSON.parse(this.closest('[data-row]').dataset.row))"><i class="bi bi-pencil"></i></button>
+<form method="post" action="/admin/{{ ent }}/{{ r.id }}/delete" class="d-inline" onsubmit="return confirm('Delete this record?')"><input type="hidden" name="csrf_token" value="{{ csrf() }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+{% endmacro %}
+{% if cfg.cards %}
+<div class="row g-3">{% for r in rows %}<div class="col-6 col-md-4 col-xl-3 fc" data-name="{{ r.name|lower }}" data-row='{{ r|tojson }}'><div class="card h-100">
+{% if r.image %}<img class="food-img" src="/static/uploads/{{ r.image }}" alt="">{% else %}<div class="food-ph">{{ r.icon }}</div>{% endif %}
+<div class="card-body"><div class="d-flex justify-content-between"><h6>{{ r.name }}</h6><b class="text-orange">{{ money(r.price) }}</b></div>
+<small class="text-muted d-block">{{ r.disp.category_id }}</small><small class="d-block mb-2">{{ r.description or '' }}</small>
+<span class="badge text-bg-{{ 'success' if r.available else 'secondary' }}">{{ r.disp.available }}</span></div>
+<div class="card-footer bg-white border-0">{{ actions(r) }}</div></div></div>{% else %}<p class="text-muted">Nothing here yet.</p>{% endfor %}</div>
+{% else %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr>{% for f in fields if f.name in cfg.cols %}<th>{{ f.label }}</th>{% endfor %}<th class="text-end">Actions</th></tr></thead><tbody>
+{% for r in rows %}<tr data-row='{{ r|tojson }}'>{% for f in fields if f.name in cfg.cols %}<td>{% if f.name=='status' %}<span class="badge text-bg-{{ 'success' if r.disp.status=='Available' else 'danger' }}">{{ r.disp.status }}</span>{% elif f.name=='discount_percent' %}{{ r.disp.discount_percent }}%{% else %}{{ r.disp[f.name] }}{% endif %}</td>{% endfor %}<td class="text-end">{{ actions(r) }}</td></tr>
+{% else %}<tr><td colspan="9" class="text-muted p-4">Nothing here yet. Click "Add New".</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+<div class="modal fade" id="fm"><div class="modal-dialog"><form class="modal-content vf" method="post" action="/admin/{{ ent }}/save" enctype="multipart/form-data" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf() }}"><input type="hidden" name="id" id="rid">
+<div class="modal-header"><h5 class="modal-title" id="mt"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body">{% for f in fields %}<div class="mb-3"><label class="form-label">{{ f.label }}{% if f.req %} *{% endif %}</label>
+{% if f.opts %}<select name="{{ f.name }}" class="form-select" {{ 'required' if f.req }}>{% for v,l in f.opts %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+{% elif f.type=='textarea' %}<textarea name="{{ f.name }}" class="form-control" rows="2"></textarea>
+{% elif f.type=='file' %}<input type="file" name="{{ f.name }}" class="form-control" accept="image/*"><small class="text-muted">Leave empty to keep the current image.</small>
+{% else %}<input name="{{ f.name }}" class="form-control" {% if f.type in ('int','float') %}type="number" min="{{ 1 if f.name=='number' else 0 }}" step="{{ 1 if f.type=='int' else '0.01' }}"{% elif f.type=='date' %}type="date"{% elif f.type=='email' %}type="email"{% else %}type="text"{% endif %} {{ 'required' if f.req }}>{% endif %}
+<div class="invalid-feedback">This field is required / invalid.</div></div>{% endfor %}</div>
+<div class="modal-footer"><button class="btn btn-orange">Save</button></div></form></div></div>
+{% endblock %}
+{% block js %}<script>
+const fm=document.querySelector('#fm form'),modal=new bootstrap.Modal('#fm');
+function openForm(r){fm.reset();fm.classList.remove('was-validated');rid.value=r?r.id:'';mt.textContent=r?'Edit':'Add New';
+ if(r)[...fm.elements].forEach(e=>{if(e.name&&e.type!=='file'&&e.name in r&&e.name!=='csrf_token'&&r[e.name]!==null)e.value=r[e.name]});modal.show()}
+const flt=document.getElementById('flt');if(flt)flt.oninput=()=>document.querySelectorAll('.fc').forEach(c=>c.style.display=c.dataset.name.includes(flt.value.toLowerCase())?'':'none');
+</script>{% endblock %}
